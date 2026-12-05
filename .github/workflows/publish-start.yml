@@ -1,0 +1,23 @@
+name: Publish Flow Start beta
+on:
+  push:
+    branches: [main]
+    paths: [distribution/FlowStart-0.1.7.b64, .github/workflows/publish-start.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content distribution/FlowStart-0.1.7.b64 -Raw)))
+          $hash=(Get-FileHash FlowStart-Setup.exe -Algorithm SHA256).Hash
+          if($hash -ne '7f011ca6683d1e953b3efe51ecd13e0ab273b1a18877d3edef28bf425747ff4b'){throw 'Installer hash mismatch'}
+          $hash | Set-Content FlowStart-Setup.sha256 -Encoding ASCII
+          gh release create start-v0.1.7 FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'Flow Start 0.1.7 (Beta)' --prerelease --latest=false --notes 'Experimental Windows installer. Unsigned. Ctrl+Shift+Space opens the launcher.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
