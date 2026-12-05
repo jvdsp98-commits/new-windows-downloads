@@ -1,0 +1,25 @@
+name: Publish Dock 0.1.42
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-dock42.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.42/FlowDock-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-Setup.exe' -Algorithm SHA256).Hash -ne 'bb055fbd7d97f66ffc14e255d75528783f6f4280ac42394ffe86ac92367fb0c5'){throw 'Hash mismatch: FlowDock-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.42/FlowDock-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.sha256' -Algorithm SHA256).Hash -ne 'ba771f1842befc0280b3270c6b1531f88fe160f2f923aaf19cc6b167cfdd9490'){throw 'Hash mismatch: FlowDock-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.42/FlowDock-update.zip.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne 'da735b28d439fddc499cfe5400b7a6ffeddbf54b5c140ebcb8aec377e1db3c36'){throw 'Hash mismatch: FlowDock-update.zip'}
+          gh release create dock-v0.1.42 FlowDock-Setup.exe FlowDock-update.sha256 FlowDock-update.zip --title 'Flow Dock 0.1.42' --latest=false --notes 'Fix collapse using native pointer zones on multiple monitors.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
