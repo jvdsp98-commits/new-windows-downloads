@@ -1,0 +1,39 @@
+name: Publish discreet desktop releases
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-discreet.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/start-v0.1.10/FlowStart-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne '08ad696ba994b88af7c686d267a994afdea537dd0a8817b7e4f95fcd1740cb38'){throw 'Hash mismatch: FlowStart-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/start-v0.1.10/FlowStart-Setup.sha256.b64' -Raw)))
+          if((Get-FileHash 'FlowStart-Setup.sha256' -Algorithm SHA256).Hash -ne '43983548c1ff2c95034c2879f77966c62467bd9c597115c9aa1e9606dbb286c5'){throw 'Hash mismatch: FlowStart-Setup.sha256'}
+          gh release create 'start-v0.1.10' FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'start-v0.1.10 - Discreet mode' --prerelease --latest=false --notes 'Compact desktop layout; unsigned installer.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.33/WindowsFlow-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '910dc2152357d7ecd2cf7296567cd2b9cb45de2c3ad56297dcf813f848e438e4'){throw 'Hash mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.33/WindowsFlow-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'd6af2f9e52997c9972e4581c634261defe90f8e9b4bf47d2b5847fa3514ef74a'){throw 'Hash mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.33/WindowsFlow-update.zip.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne '578e1448897989ff21b792496c8eb9904eebe79a35a6b2a6ceacb6c731012438'){throw 'Hash mismatch: WindowsFlow-update.zip'}
+          gh release create 'v0.9.33' WindowsFlow-Setup.exe WindowsFlow-update.sha256 WindowsFlow-update.zip --title 'v0.9.33 - Discreet mode' --latest --notes 'Compact desktop layout; unsigned installer.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.39/FlowDock-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.sha256' -Algorithm SHA256).Hash -ne '88851d1697b5a6c533061bdc39caf614e6bb7a9222cebe025452de88a2cea2f6'){throw 'Hash mismatch: FlowDock-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.39/FlowDock-update.zip.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne '50a2c93f749a7653be6efb3c1e76e00321c88493b5b1655808fa510ebbc37fee'){throw 'Hash mismatch: FlowDock-update.zip'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.39/FlowDock-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-Setup.exe' -Algorithm SHA256).Hash -ne 'fd8086d22a045b3c2f6742c642894315876a1e348363b58775cdc7b70f827526'){throw 'Hash mismatch: FlowDock-Setup.exe'}
+          gh release create 'dock-v0.1.39' FlowDock-update.sha256 FlowDock-update.zip FlowDock-Setup.exe --title 'dock-v0.1.39 - Discreet mode' --prerelease --latest=false --notes 'Compact desktop layout; unsigned installer.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
