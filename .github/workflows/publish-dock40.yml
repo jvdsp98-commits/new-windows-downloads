@@ -1,0 +1,25 @@
+name: Publish Dock 0.1.40
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-dock40.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.40/FlowDock-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-Setup.exe' -Algorithm SHA256).Hash -ne '6d1fa6d025ae4387bc0f38da3967e130421d9c71d28cab912770257863bbc948'){throw 'Hash mismatch: FlowDock-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.40/FlowDock-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.sha256' -Algorithm SHA256).Hash -ne '60ce3e19982db59485a4f13eaa6d8a4c35fbff69ff23c415b59c2a01ff616af4'){throw 'Hash mismatch: FlowDock-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/dock-v0.1.40/FlowDock-update.zip.b64' -Raw)))
+          if((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne '83c7ca8dd42664daf0370224c7cd9075326f564948b4194fe31ea2ac092c534e'){throw 'Hash mismatch: FlowDock-update.zip'}
+          gh release create dock-v0.1.40 FlowDock-Setup.exe FlowDock-update.sha256 FlowDock-update.zip --title 'Flow Dock 0.1.40' --latest=false --notes 'Black reveal line enabled by default; hover and migration fix.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
