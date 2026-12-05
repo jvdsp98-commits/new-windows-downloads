@@ -1,0 +1,14 @@
+name: Enable stable Dock update
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/stable-dock-039.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit dock-v0.1.39 --repo jvdsp98-commits/new-windows-downloads --prerelease=false --latest=false
