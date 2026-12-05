@@ -1,0 +1,25 @@
+name: Publish floating island 0.9.34
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-floating.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.34/WindowsFlow-update.zip.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne '3af1e26e5f78c688eb747e5c8c98c6a480153fad17fde6ec2cb527bc287abcd9'){throw 'Hash mismatch: WindowsFlow-update.zip'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.34/WindowsFlow-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne 'a29c8e01631c86255081f1d3932cee9ea5215fa88bcfc85297b89ede938f1e1a'){throw 'Hash mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.34/WindowsFlow-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'd6ef2b47938a51ae0949d941658a921b63f309b55f86b6b1326da13effe872b7'){throw 'Hash mismatch: WindowsFlow-update.sha256'}
+          gh release create v0.9.34 WindowsFlow-update.zip WindowsFlow-Setup.exe WindowsFlow-update.sha256 --title 'Windows Flow 0.9.34' --latest --notes 'Floating compact media card, no tab bar.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
