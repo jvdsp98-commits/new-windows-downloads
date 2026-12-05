@@ -1,0 +1,25 @@
+name: Publish Island 0.9.35
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-island35.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.35/WindowsFlow-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '73809ba6c74a1b4b4e9b68d1d7efd4d38353498d1d996c20a235c86a6714237a'){throw 'Hash mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.35/WindowsFlow-update.sha256.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'f0838566ef872a28ff7e81d50107cf5d151c4ba45cd199bd3d57547035bd0eeb'){throw 'Hash mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content 'distribution/v0.9.35/WindowsFlow-update.zip.b64' -Raw)))
+          if((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne '9ce5eea528b577229d2332aa7b1eb0a367258d0e6152c12e18a2dbe248741a5f'){throw 'Hash mismatch: WindowsFlow-update.zip'}
+          gh release create v0.9.35 WindowsFlow-Setup.exe WindowsFlow-update.sha256 WindowsFlow-update.zip --title 'Windows Flow 0.9.35' --latest --notes 'Restore compact module icons and favorites.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
