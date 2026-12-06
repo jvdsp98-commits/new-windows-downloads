@@ -1,0 +1,22 @@
+name: Publish Flow Start 2.0 preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-start-preview200.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content 'distribution/start-preview-v2.0.0/FlowStart-Setup.exe.b64' -Raw)))
+          if((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne 'c35a0274a23147a5b1b5a487385683bcc5375038f3c44a5da5dcf099c898b37b'){throw 'Installer hash mismatch'}
+          (Get-FileHash FlowStart-Setup.exe -Algorithm SHA256).Hash | Set-Content FlowStart-Setup.sha256 -Encoding ASCII
+          gh release create start-preview-v2.0.0 FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'Flow Start 2.0.0 Preview' --prerelease --latest=false --notes 'Previa experimental: layout modular, widgets de midia e agenda, icones maiores, favoritos e pesquisa. Canal separado da versao 0.1.10. Encerre o Flow Start antes de instalar. Para voltar, desinstale esta previa e reinstale a 0.1.10; preferencias preservadas.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
