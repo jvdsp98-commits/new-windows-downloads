@@ -1,0 +1,27 @@
+name: Publish Windows Flow 0.9.39
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-island39.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/v0.9.39'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '455209665b17436baec7c168db50d076e3e049116ffdd3b1af4f48a12ad5fb2d') {throw 'SHA256 mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'acec22446bb009741c4b6c764ba26c90b34a9309549cb10b604ca889c76220ca') {throw 'SHA256 mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne '62c0884500c31f9a450e5b2797e1c4cd36f57a5f209519273fd854b55c37dbe4') {throw 'SHA256 mismatch: WindowsFlow-update.zip'}
+          if ((Get-FileHash WindowsFlow-update.zip -Algorithm SHA256).Hash -ne (Get-Content WindowsFlow-update.sha256 -Raw).Trim()) {throw 'Update checksum mismatch'}
+          gh release create v0.9.39 WindowsFlow-Setup.exe WindowsFlow-update.zip WindowsFlow-update.sha256 --title 'Windows Flow 0.9.39' --latest --notes 'Modo sem musica personalizavel: linha curta (100 px), linha larga (260 a 420 px) ou ilha normal com dimensoes personalizadas. Previa ao escolher e preferencias salvas automaticamente.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
