@@ -1,0 +1,27 @@
+name: Publish Windows Flow 0.9.37
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-island37.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/v0.9.37'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne 'e26a38efe3591d44ccbd0952bc9c1f72e57796d3b10f2f40c261736448cc9159') {throw 'SHA256 mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne '87e9c3901e9c13d86b423abb3ee63785dcd99943e80961b3552c84f7b8f7d625') {throw 'SHA256 mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne 'c988e0f58741998b1c05d05f4f80a9b0a2f2a2985c3f0c6530b42e89e7f60bbd') {throw 'SHA256 mismatch: WindowsFlow-update.zip'}
+          if ((Get-FileHash WindowsFlow-update.zip -Algorithm SHA256).Hash -ne (Get-Content WindowsFlow-update.sha256 -Raw).Trim()) {throw 'Update checksum mismatch'}
+          gh release create v0.9.37 WindowsFlow-Setup.exe WindowsFlow-update.zip WindowsFlow-update.sha256 --title 'Windows Flow 0.9.37' --latest --notes 'Ilha compacta a partir de 100 x 36 px. Previa real ao editar largura, altura e opacidade sem fechar os ajustes. Layout adaptativo e opcao de voltar ao painel aberto. Atualize pelo aplicativo.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
