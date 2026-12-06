@@ -1,0 +1,27 @@
+name: Publish Windows Flow 0.9.38
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-island38.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/v0.9.38'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '651b705fb03b277fcd99554aeaeeb331d0627618458cbe604108a937a86e05b9') {throw 'SHA256 mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'ab4970344f55f00aaab41bde13ea94c2db3c55c3a4a8b89fba006835f66fff1a') {throw 'SHA256 mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne 'ad4baff43265edc9114286f4a8742ffb57055e8f437fba97c5700bc345ef0bb0') {throw 'SHA256 mismatch: WindowsFlow-update.zip'}
+          if ((Get-FileHash WindowsFlow-update.zip -Algorithm SHA256).Hash -ne (Get-Content WindowsFlow-update.sha256 -Raw).Trim()) {throw 'Update checksum mismatch'}
+          gh release create v0.9.38 WindowsFlow-Setup.exe WindowsFlow-update.zip WindowsFlow-update.sha256 --title 'Windows Flow 0.9.38' --latest --notes 'Sem musica tocando, a ilha recolhida vira uma linha preta de 100 x 8 px. Hover abre o painel normalmente. Ao retomar a musica, restaura dimensoes e opacidade personalizadas. Previa de ajustes preservada.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
