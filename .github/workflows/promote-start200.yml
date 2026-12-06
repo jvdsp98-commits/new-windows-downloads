@@ -1,0 +1,23 @@
+name: Promote Flow Start 2.0.0 official
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/promote-start200.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release download start-preview-v2.0.0 --pattern 'FlowStart-Setup.*' --clobber
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          if ((Get-FileHash FlowStart-Setup.exe -Algorithm SHA256).Hash -ne 'c35a0274a23147a5b1b5a487385683bcc5375038f3c44a5da5dcf099c898b37b') {throw 'Installer SHA256 mismatch'}
+          if ((Get-FileHash FlowStart-Setup.sha256 -Algorithm SHA256).Hash -ne '1668f49999a5f544cb889eb0fd40b3704e43be158728e8374859a1c2fa7a8575') {throw 'Checksum asset mismatch'}
+          gh release create start-v2.0.0 FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'Flow Start 2.0.0' --latest=false --notes 'Versao oficial do Flow Start 2.0: interface modular, widgets de midia e agenda, icones maiores, pesquisa, favoritos, temas e atualizacao interna. Mesmo instalador previamente validado.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
