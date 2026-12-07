@@ -1,0 +1,45 @@
+name: Publish synchronized New Windows suite
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-shared-theme.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/v0.9.41'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '95379c2b37b1751503245a5c2791473150bb31c8091149d340b8c6ec3688d9b5') {throw 'SHA256 mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne 'f25d923fa9eefbadad7662f40cc12dd1b7bbd2cec1b2aafd67a2509136758250') {throw 'SHA256 mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne 'c3d2b6d9f37601a87425526743d71ec1ea0bdf2964b55baa4c03da6228cc9d0f') {throw 'SHA256 mismatch: WindowsFlow-update.zip'}
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne (Get-Content 'WindowsFlow-update.sha256' -Raw).Trim()) {throw 'Checksum mismatch'}
+          $dir=Join-Path $pwd 'distribution/dock-v0.1.44'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-Setup.exe' -Algorithm SHA256).Hash -ne 'ed9bd342ed7445f4d63ae36ee2d200030f703490a1722ab937756b16722b64fa') {throw 'SHA256 mismatch: FlowDock-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-update.sha256' -Algorithm SHA256).Hash -ne '82ee08b61d0ca0f4dc78c5da8283a07a20d1244b5ba50a2c0cdd0270485ae9be') {throw 'SHA256 mismatch: FlowDock-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne 'ad57526b16efe143d43a0de7fa9cc7d31904cb03ac5b3e33e280af2bf78f214b') {throw 'SHA256 mismatch: FlowDock-update.zip'}
+          if ((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne (Get-Content 'FlowDock-update.sha256' -Raw).Trim()) {throw 'Checksum mismatch'}
+          $dir=Join-Path $pwd 'distribution/start-v2.0.2'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne '5abebeaf864f1407f2bce1e88be071eb720653cac12d3ff7a27c14e4f385e40a') {throw 'SHA256 mismatch: FlowStart-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.sha256.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.sha256' -Algorithm SHA256).Hash -ne '6c9f221d141f7a700584611db8921fa92389de0763fd660a9c9ab6abe5a53395') {throw 'SHA256 mismatch: FlowStart-Setup.sha256'}
+          if ((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne (Get-Content 'FlowStart-Setup.sha256' -Raw).Trim()) {throw 'Checksum mismatch'}
+          gh release create v0.9.41 WindowsFlow-Setup.exe WindowsFlow-update.sha256 WindowsFlow-update.zip --title 'Windows Flow 0.9.41' --latest --notes 'Tema compartilhado com Flow Island, Flow Dock e Flow Start. Oito temas em comum, sincronizacao local e cores personalizadas. Atualize os tres aplicativos.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          gh release create dock-v0.1.44 FlowDock-Setup.exe FlowDock-update.sha256 FlowDock-update.zip --title 'Flow Dock 0.1.44' --latest=false --notes 'Tema compartilhado com Flow Island, Flow Dock e Flow Start. Oito temas em comum, sincronizacao local e cores personalizadas. Atualize os tres aplicativos.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          gh release create start-v2.0.2 FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'Flow Start 2.0.2' --latest=false --notes 'Tema compartilhado com Flow Island, Flow Dock e Flow Start. Oito temas em comum, sincronizacao local e cores personalizadas. Atualize os tres aplicativos.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
