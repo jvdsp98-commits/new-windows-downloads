@@ -1,0 +1,25 @@
+name: Publish Flow Start 2.0.3
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-start203.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/start-v2.0.3'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne '5c1d7cd975026ad3ffc92289ce9cd5b402be558e4124d7393283fd723a41680a') {throw 'SHA256 mismatch'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.sha256.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.sha256' -Algorithm SHA256).Hash -ne '97c7aca5faa910f6fbe37ab1d211ad9d607cd15bbd62af29831a929eec0a2664') {throw 'SHA256 mismatch'}
+          if ((Get-FileHash FlowStart-Setup.exe -Algorithm SHA256).Hash -ne (Get-Content FlowStart-Setup.sha256 -Raw).Trim()) {throw 'Checksum mismatch'}
+          gh release create start-v2.0.3 FlowStart-Setup.exe FlowStart-Setup.sha256 --title 'Flow Start 2.0.3' --latest=false --notes 'Mais controles de personalizacao, posicao dos widgets e notificacao de novas versoes.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
