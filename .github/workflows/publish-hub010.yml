@@ -1,0 +1,25 @@
+name: Publish Flow Hub 0.1.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-hub010.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/hub-v0.1.0'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'NewWindows-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'NewWindows-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'NewWindows-Setup.exe' -Algorithm SHA256).Hash -ne '15b70a95724506bdaab35b10201b80aa386680ca617e3856d5e2693161fb8dd4') {throw 'SHA256 mismatch'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'NewWindows-Setup.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'NewWindows-Setup.sha256.b64') -Raw)))
+          if ((Get-FileHash 'NewWindows-Setup.sha256' -Algorithm SHA256).Hash -ne 'e56db3f98e76fa79c839d644355aa16597e465f69633a5cb874bce98b2a80bc8') {throw 'SHA256 mismatch'}
+          if ((Get-FileHash NewWindows-Setup.exe -Algorithm SHA256).Hash -ne (Get-Content NewWindows-Setup.sha256 -Raw).Trim()) {throw 'Checksum mismatch'}
+          gh release create hub-v0.1.0 NewWindows-Setup.exe NewWindows-Setup.sha256 --title 'New Windows | Flow Hub 0.1.0' --latest=false --notes 'Central de temas, instalacao e atualizacao dos componentes, perfis, preferencias e backup.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
