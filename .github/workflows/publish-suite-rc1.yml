@@ -1,0 +1,40 @@
+name: Publish New Windows 1.0 RC1
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-suite-rc1.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $pwd 'distribution/new-windows-1.0.0-rc.1'
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-Setup.exe' -Algorithm SHA256).Hash -ne '21fd72752f733005900112c3f88d3ae8237b6cbe52fc3e4e2f9281fa4ad148ff') {throw 'SHA256 mismatch: WindowsFlow-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.zip' -Algorithm SHA256).Hash -ne 'e8e8f2db605c05c618bb3723ea91ce4fde56958588f978ccb0d90974e6d41460') {throw 'SHA256 mismatch: WindowsFlow-update.zip'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'WindowsFlow-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'WindowsFlow-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'WindowsFlow-update.sha256' -Algorithm SHA256).Hash -ne '591e7b5473c6f11c9177ff8c75de42598ebb06c1dc24ab4f0a18aa7bd495d6a8') {throw 'SHA256 mismatch: WindowsFlow-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-Setup.exe' -Algorithm SHA256).Hash -ne '279b17bef8e76a802dbbdb465f59852e8b80fd269c5d76bfb75dbde3e76a6275') {throw 'SHA256 mismatch: FlowDock-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.zip'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-update.zip.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-update.zip' -Algorithm SHA256).Hash -ne '8d0611309f0e5884b85e4d177996f3c3bcc58d72b7ecbf847614dba01409d255') {throw 'SHA256 mismatch: FlowDock-update.zip'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowDock-update.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowDock-update.sha256.b64') -Raw)))
+          if ((Get-FileHash 'FlowDock-update.sha256' -Algorithm SHA256).Hash -ne 'd8099f08725d843ab13e64a3fdee471e1843c025817cb6509d463535573b61cf') {throw 'SHA256 mismatch: FlowDock-update.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.exe' -Algorithm SHA256).Hash -ne 'a9b5e28aede782f6ecbdf4169efc48c1c2db8fb2e76a2ea978136dfab4c29ed7') {throw 'SHA256 mismatch: FlowStart-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'FlowStart-Setup.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'FlowStart-Setup.sha256.b64') -Raw)))
+          if ((Get-FileHash 'FlowStart-Setup.sha256' -Algorithm SHA256).Hash -ne '85aa1c47eaee62cc7e59d3d8be671b3918cd47522fbbccf883a55b2d285f2434') {throw 'SHA256 mismatch: FlowStart-Setup.sha256'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'NewWindows-Setup.exe'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'NewWindows-Setup.exe.b64') -Raw)))
+          if ((Get-FileHash 'NewWindows-Setup.exe' -Algorithm SHA256).Hash -ne 'f0ecdafed11ae01ce773f991d3a580fa882be9173e4867e6f7a2627821a7573c') {throw 'SHA256 mismatch: NewWindows-Setup.exe'}
+          [IO.File]::WriteAllBytes((Join-Path $pwd 'NewWindows-Setup.sha256'),[Convert]::FromBase64String((Get-Content (Join-Path $dir 'NewWindows-Setup.sha256.b64') -Raw)))
+          if ((Get-FileHash 'NewWindows-Setup.sha256' -Algorithm SHA256).Hash -ne 'cf96b370a99e3a7de85e1f4cec2a0c4f1790d5e3393dc24256ae9c091e48c27b') {throw 'SHA256 mismatch: NewWindows-Setup.sha256'}
+          gh release create new-windows-1.0.0-rc.1 WindowsFlow-Setup.exe WindowsFlow-update.zip WindowsFlow-update.sha256 FlowDock-Setup.exe FlowDock-update.zip FlowDock-update.sha256 FlowStart-Setup.exe FlowStart-Setup.sha256 NewWindows-Setup.exe NewWindows-Setup.sha256 --title 'New Windows 1.0 RC1' --prerelease --latest=false --notes 'Release candidate: live game mode, independent monitor selection, live profiles, reorganized Flow Hub and less idle work. Open NewWindows-Setup.exe and install the suite. Physical compatibility and performance validation pending.'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
